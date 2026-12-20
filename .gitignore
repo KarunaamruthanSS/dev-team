@@ -1,0 +1,22 @@
+# Dependencies (only appear if you install packages to run the hook tests)
+node_modules/
+
+# Code graph output (only appears if graphify is run inside this folder)
+graphify-out/
+
+# Secrets and local settings: never commit keys
+.env
+.env.*
+.claude/settings.local.json
+
+# Logs and build output
+*.log
+dist/
+coverage/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

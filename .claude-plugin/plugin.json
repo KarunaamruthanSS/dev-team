@@ -1,0 +1,6 @@
+{
+  "name": "dev-team",
+  "version": "1.0.0",
+  "description": "A software team of AI agents (research, product, design, engineering, QA, review, docs, marketing) with a live dashboard that shows who is working.",
+  "types": "./types/index.d.ts"
+}

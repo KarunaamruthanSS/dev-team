@@ -1,0 +1,27 @@
+{
+  "about": "The dev team's shared tool list. Every dev-team agent is offered exactly these tools, so no agent carries descriptions of tools the team never uses. A name may end in * to match many tools. If an agent needs a tool that is not here, it stops and the Engineering Manager asks you whether to add it. Set enabled to false to offer agents every tool again.",
+  "enabled": true,
+  "tools": [
+    "Read",
+    "Write",
+    "Edit",
+    "MultiEdit",
+    "NotebookEdit",
+    "Glob",
+    "Grep",
+    "Bash",
+    "PowerShell",
+    "TaskStop",
+    "TaskOutput",
+    "Skill",
+    "ToolSearch",
+    "WebSearch",
+    "WebFetch",
+    "TodoWrite",
+    "SubagentHandback",
+    "mcp__plugin_dev-team_perplexity__*",
+    "mcp__Claude_Browser__*",
+    "mcp__*playwright*",
+    "mcp__*context7*"
+  ]
+}

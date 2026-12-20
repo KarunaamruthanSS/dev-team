@@ -1,0 +1,35 @@
+# Example LiteLLM proxy config for the dev team.
+#
+# 1. pip install "litellm[proxy]"
+# 2. Copy this file, replace each `model:` with the provider/model you want,
+#    and set the matching API keys as environment variables (never in this file).
+# 3. litellm --config litellm-config.yaml --port 4000
+# 4. In Claude Code: /dev-team:models gateway http://localhost:4000 deep=team-deep mid=team-mid fast=team-fast
+#
+# The model ids below are placeholders. Use any id LiteLLM supports, e.g.
+#   openai/<model>, gemini/<model>, mistral/<model>, deepseek/<model>,
+#   openrouter/<vendor>/<model>, ollama_chat/<model>, hosted_vllm/<model>
+# Check the LiteLLM docs for the exact id of the model you choose.
+
+model_list:
+  # deep tier: Product Manager, Software Engineer, Code Reviewer
+  - model_name: team-deep
+    litellm_params:
+      model: openai/REPLACE-WITH-A-STRONG-MODEL
+      api_key: os.environ/OPENAI_API_KEY
+
+  # mid tier: Research Analyst, UX Designer, QA Engineer, Product Marketing Manager
+  - model_name: team-mid
+    litellm_params:
+      model: gemini/REPLACE-WITH-A-MID-MODEL
+      api_key: os.environ/GEMINI_API_KEY
+
+  # fast tier: Technical Writer and background helpers (local, free per token)
+  - model_name: team-fast
+    litellm_params:
+      model: ollama_chat/qwen3-coder
+      api_base: http://localhost:11434
+
+general_settings:
+  # Claude Code sends this as its token: set ANTHROPIC_AUTH_TOKEN to the same value.
+  master_key: os.environ/LITELLM_MASTER_KEY
