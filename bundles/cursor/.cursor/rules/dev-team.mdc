@@ -1,0 +1,10 @@
+---
+description: Dev Team multi-agent pipeline rules (activate for /dev-team-build-feature, /dev-team-fix-bug, /dev-team-resume)
+alwaysApply: false
+---
+
+# Dev Team Workflow
+
+- Use `/dev-team-build-feature`, `/dev-team-fix-bug`, and `/dev-team-resume` commands in `.cursor/commands/`.
+- Delegate role work to `.cursor/agents/dev-team-*.md` subagents and persist state in `docs/team/<slug>/STATUS.md`.
+- Prefer `.cursor/skills/code-graph/SKILL.md` (`graphify`) over reading full files when `graphify-out/graph.json` exists.

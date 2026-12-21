@@ -1,71 +1,31 @@
 ---
-description: Choose which AI models the dev team runs on (Claude, local open-source models through Ollama, or any provider through a gateway), or show the current choice
-argument-hint: "status | claude | ollama [deep=… mid=… fast=…] | gateway <url> deep=… mid=… fast=… | custom <url> deep=… mid=… fast=…"
+description: Choose which AI models the dev team tiers (deep, mid, fast) run on, or inspect the active tier mapping for your IDE
+argument-hint: "status | claude | ollama [deep=… mid=… fast=…] | gateway <url> deep=… mid=… fast=… | custom <url> deep=… mid=…"
 ---
+Configure or inspect the dev team's model tiers for this project:
 
-Set up the dev team's models for this project: `$ARGUMENTS`
+> $ARGUMENTS
 
 ## How the team picks models
-Each agent asks for a **tier**, not a model, so the agent files never change:
+Each role asks for a **tier**, not a hardcoded provider lock-in:
 
-| Tier | Claude Code alias | Agents |
+| Tier | Default Reasoning Effort | Roles |
 | --- | --- | --- |
-| deep | `opus` | Product Manager, Software Engineer, Code Reviewer |
-| mid | `sonnet` | Research Analyst, UX Designer, QA Engineer, Product Marketing Manager |
-| fast | `haiku` | Technical Writer, background helpers |
+| `deep` | high | Product Manager, Software Engineer, Code Reviewer |
+| `mid` | medium | Research Analyst, Fresh-Eyes Reviewer, UX Designer, QA Engineer, Product Marketing Manager |
+| `fast` | low | Technical Writer, background helpers |
 
-The main conversation (the Engineering Manager) and the Goldfish reviewers
-use the session's model. A profile maps the three tiers to real models with
-these environment variables, written to the project's
-`.claude/settings.local.json` under `"env"`:
+## IDE Configuration Targets
 
-- `ANTHROPIC_BASE_URL`: where requests go (left out for Claude).
-- `ANTHROPIC_AUTH_TOKEN`: only ever the literal `ollama` for Ollama. **Never
-  write a real key or token into a file.** For a gateway, the person sets
-  `ANTHROPIC_AUTH_TOKEN` in their own environment.
-- `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`,
-  `ANTHROPIC_DEFAULT_HAIKU_MODEL`: the deep, mid and fast models.
-- `ANTHROPIC_MODEL`: the main conversation's model (the deep model).
-- `CLAUDE_CODE_SUBAGENT_MODEL`: helpers with no tier of their own (the mid
-  model), so no request quietly goes to another provider.
+- **Claude Code** (`.claude/settings.local.json` under `"env"`):
+  - `claude`: default Anthropic models (removes custom `ANTHROPIC_*` overrides).
+  - `ollama`: sets `ANTHROPIC_BASE_URL=http://localhost:11434`, `ANTHROPIC_AUTH_TOKEN=ollama`, and maps `ANTHROPIC_DEFAULT_OPUS_MODEL` (`deep`), `ANTHROPIC_DEFAULT_SONNET_MODEL` (`mid`), `ANTHROPIC_DEFAULT_HAIKU_MODEL` (`fast`), `ANTHROPIC_MODEL`, and `CLAUDE_CODE_SUBAGENT_MODEL`.
+  - `gateway` / `custom`: sets `ANTHROPIC_BASE_URL` (e.g. `http://localhost:4000` for LiteLLM; see `models/litellm-config.example.yaml`) and the three tier variables. **Never write real API keys to files** — tell the user to set `ANTHROPIC_AUTH_TOKEN` in their OS environment.
+- **OpenCode** (`opencode.json` / `.opencode/agents/*.md`):
+  - Set `"model": "<provider>/<model>"` globally in `opencode.json` or per-agent `model:` in `.opencode/agents/dev-team-*.md`.
+- **Cursor / VS Code Copilot / Antigravity / Windsurf / Roo Code / Cline**:
+  - Update the `model:` field in `.cursor/agents/*.md` or `.github/agents/*.agent.md`, assign per-mode API configuration profiles in Roo Code, or pick the active model in the IDE's model selector.
 
-## Profiles
-
-| Profile | What it is | Base URL | Defaults |
-| --- | --- | --- | --- |
-| `claude` | Anthropic's Claude (the default) | none | removes every key above |
-| `ollama` | Open-source models on this computer, through Ollama 0.14 or later | `http://localhost:11434` (no `/v1`) | all tiers `qwen3-coder` unless given |
-| `gateway` | Any provider (OpenAI, Gemini, Mistral, DeepSeek, vLLM, OpenRouter, Ollama…) through a LiteLLM proxy or another Anthropic-compatible gateway | given, default `http://localhost:4000` | tier names required, e.g. `deep=team-deep` |
-| `custom` | Any other server that speaks the Anthropic Messages API | given | tier names required |
-
-For `gateway`, the example LiteLLM config in this plugin
-(`models/litellm-config.example.yaml`) defines `team-deep`, `team-mid` and
-`team-fast`, so `/dev-team:models gateway deep=team-deep mid=team-mid fast=team-fast`
-works once the person fills in their providers.
-
-## What to do
-1. **`status`, or no argument:** read `.claude/settings.local.json` in the
-   project root and say which profile is active and which model each tier
-   uses. Change nothing.
-2. **Any profile:**
-   - Read `.claude/settings.local.json` (create it as `{}` if missing) and keep
-     every other setting exactly as it is.
-   - Set or remove only the keys listed above, as the profile says. Never
-     write a secret.
-   - For `ollama`, check `ollama --version` if the command exists, and list
-     the installed models (`ollama list`). Warn if a named model is not
-     installed (the person pulls it with `ollama pull <model>`).
-   - For `gateway` and `custom`, if `ANTHROPIC_AUTH_TOKEN` is not set in the
-     environment, tell the person to set it themselves (for example in
-     PowerShell: `[Environment]::SetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN", "<key>", "User")`).
-3. Show the person the resulting `env` block, and tell them the change takes
-   effect in a **new session** in this project (or after restarting the app).
-
-## Advice to give with a non-Claude profile
-- Use models with strong tool calling for the deep tier (coding models
-  such as Qwen3-Coder). Small models often fail at multi-step tool use.
-- Local models are free per token but slower; a gateway lets you mix, e.g. a
-  hosted model for deep and a local one for fast.
-- Prompt caching and some Claude features (adaptive thinking, server tools)
-  may not exist on other providers, so runs can cost more tokens there.
-- `/dev-team:models claude` switches back at any time.
+## Steps
+1. For `status` (or no argument): inspect the active IDE's local config (`.claude/settings.local.json`, `opencode.json`, or agent frontmatter) and report which model each tier uses without changing anything.
+2. When applying a profile: update only the model/tier settings for the current IDE, preserve all unrelated settings, never write real secrets or tokens to disk, and remind the person if a new session is required for environment changes to take effect.

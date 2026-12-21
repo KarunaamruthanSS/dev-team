@@ -5,11 +5,11 @@ description: Research a question on the live web with Perplexity (search, cited 
 
 # Research with Perplexity
 
-Perplexity searches the live web and answers with citations. This plugin
-connects it as an MCP server named `perplexity`. Its tools have names that end
-in `perplexity_search`, `perplexity_ask`, `perplexity_research` and
-`perplexity_reason` (the full name has a server prefix). Load them with
-ToolSearch if they are deferred.
+Perplexity searches the live web and answers with citations. When connected as
+an MCP server (`perplexity` or `dev-team-perplexity`), its tools end in
+`perplexity_search`, `perplexity_ask`, `perplexity_research` and
+`perplexity_reason` (prefixed by your IDE's MCP server namespace). If your IDE
+defers MCP tool schemas, load/discover them before calling.
 
 ## Pick the right tool
 
@@ -29,8 +29,8 @@ ToolSearch if they are deferred.
 3. **Go deep only where it matters.** Use `perplexity_research` for at most
    three central questions. Ask for sources and dates in the prompt.
 4. **Cross-check.** For each claim the decision depends on, confirm it in a
-   second, independent source (another Perplexity result, or WebSearch and
-   WebFetch on the original page). If the sources disagree, report both.
+   second, independent source (another Perplexity result, or built-in web search
+   and page fetching on the original URL). If the sources disagree, report both.
 5. **Date everything.** Keep the URL and the publication date of every
    source. Mark a claim as low confidence if it is older than 12 months or has
    only one source.
@@ -44,6 +44,7 @@ ToolSearch if they are deferred.
 - Separate facts from your interpretation.
 
 ## If Perplexity is not available
-If no Perplexity tool is listed (the API key is not set, or the server failed
-to start), say so in one line, then follow the same method with WebSearch and
-WebFetch. Never claim a fact you did not find a source for.
+If no Perplexity MCP tool is available (the API key is not set, or the server
+is not connected), say so in one line, then follow the same method using your
+environment's built-in web search and URL reading tools. Never claim a fact you
+did not find a source for.

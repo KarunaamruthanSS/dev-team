@@ -1,6 +1,6 @@
 {
   "name": "dev-team",
-  "version": "1.0.0",
-  "description": "A software team of AI agents (research, product, design, engineering, QA, review, docs, marketing) with a live dashboard that shows who is working.",
+  "version": "1.1.0",
+  "description": "A token-efficient software team of AI agents (research, PM, fresh-eyes review, UX, engineering, QA, code review, docs, marketing) for Claude Code and custom AI IDEs, with a live dashboard.",
   "types": "./types/index.d.ts"
 }
