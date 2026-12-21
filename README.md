@@ -145,7 +145,7 @@ In your target projects, always add `graphify-out/` to `.gitignore`. You can eit
 2. **Perplexity MCP (Live Cited Research)**:
    Set `PERPLEXITY_API_KEY` in your OS environment (in OpenCode's `opencode.json`, `mcp.perplexity.enabled` defaults to `false` when `PERPLEXITY_API_KEY` is unset so non-Node projects run immediately without spawning `npx`; set `"enabled": true` once your key and Node.js are available). When unset, the Research Analyst automatically falls back to built-in web search.
 3. **Claude Code Shared Tool List (`team-tools.json`)**:
-   In Claude Code, `hooks/register.tsx` filters tools offered to `dev-team:*` subagents down to `team-tools.json` (~45% / ~28k fewer input tokens per subagent spawn). Set `"enabled": false` to offer all connected tools.
+   In Claude Code, `hooks/register.tsx` filters tools offered to `dev-team:*` subagents down to `team-tools.json` (~35% / ~28k fewer input tokens per subagent spawn). Set `"enabled": false` to offer all connected tools.
 
 ---
 
