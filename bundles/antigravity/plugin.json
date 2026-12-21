@@ -1,0 +1,12 @@
+{
+  "name": "dev-team",
+  "displayName": "Dev Team",
+  "version": "1.1.0",
+  "description": "A token-efficient software team of AI agents (research, PM, fresh-eyes review, UX, engineering, QA, code review, docs, marketing) using file-based handoffs and graphify code lookups.",
+  "repository": "https://github.com/KarunaamruthanSS/dev-team",
+  "suggestedPrompts": [
+    "Use dev-team-build-feature to design, test-first build, and review a new feature",
+    "Use dev-team-fix-bug to reproduce, diagnose, and fix a bug test-first",
+    "Use dev-team-resume to continue an in-progress feature from docs/team/<slug>/STATUS.md"
+  ]
+}

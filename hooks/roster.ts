@@ -87,6 +87,7 @@ export const BOARD_ROLE =
   'Fresh-eyes reviewers. They read only the document and the code, never our chat, so they catch what we took for granted.'
 
 export const BOARD: Member[] = [
+  { key: 'fresh-eyes-reviewer', title: 'Fresh-Eyes Reviewer', icon: '🐟', role: 'Reviews specs, diagnoses and code cold against a single quality standard.' },
   { key: 'egm-zoom-out', title: 'Zoom-out Reviewer', icon: '🔭', role: 'Is this the simplest thing that solves the real problem?' },
   { key: 'egm-comprehension', title: 'Fresh-eyes Reader', icon: '👀', role: 'Reads the spec cold and explains it back.' },
   { key: 'egm-design', title: 'Design Critic', icon: '🏛️', role: 'Challenges the design and its trade-offs.' },
@@ -130,7 +131,7 @@ export function classify(type: string): { kind: Kind; member: Member } {
     if (member) return { kind: 'team', member }
   }
 
-  if (plugin === '' || plugin === 'egm') {
+  if (plugin === '' || plugin === 'egm' || plugin === 'dev-team') {
     const member = BOARD.find(one => one.key === name)
     if (member) return { kind: 'board', member }
   }

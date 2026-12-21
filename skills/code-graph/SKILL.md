@@ -10,8 +10,9 @@ from the code itself (no AI calls, no tokens). A lookup costs a few lines
 instead of whole files. **The graph is a map, not proof.**
 
 ## The command
-Run `graphify` if it is on PATH; otherwise use the full path recorded in
-`docs/team/PROJECT-MAP.md`. Run every command from the project root.
+Run `graphify` in your shell/terminal tool if it is on PATH; otherwise use the
+full path recorded in `docs/team/PROJECT-MAP.md`. Run every command from the
+project root.
 
 ## Cheapest first
 | Need | Command |
@@ -27,7 +28,7 @@ Run `graphify` if it is on PATH; otherwise use the full path recorded in
 | A broader question | `graphify query "how is a session end handled" --budget 800` |
 | One Markdown section | `graphify section "Acceptance criteria" --max-chars 3000` |
 
-Prefer the terse lookups (outline, def, callers, tests, affected) over
+Prefer the terse lookups (`outline`, `def`, `callers`, `tests`, `affected`) over
 `query`; always pass `--budget` to `query`.
 
 ## Quality rules (never skip)
@@ -36,7 +37,7 @@ Prefer the terse lookups (outline, def, callers, tests, affected) over
 2. **"Not found" proves nothing.** The graph can miss tests and callers (it
    has been seen reporting "no tests" for a tested function, and it warns
    that callers may under-report). Before you conclude that something has no
-   tests, no callers or no uses, confirm with Grep.
+   tests, no callers or no uses, confirm with a text search across the files.
 3. **Keep it fresh.** After changing code, run `graphify update .`. If the
    graph disagrees with a file, trust the file and run the update.
 4. **Code only.** Use `graphify update .` (local, free). Never run
@@ -45,4 +46,4 @@ Prefer the terse lookups (outline, def, callers, tests, affected) over
 
 ## If the graph is missing
 Run `graphify update .` once (seconds for most projects). If graphify is
-not installed, say so in one line and fall back to Grep and Glob.
+not installed, say so in one line and fall back to text search and file-pattern search.

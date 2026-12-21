@@ -1,232 +1,168 @@
 # Dev Team
 
-A software team of AI agents for Claude Code, with a live dashboard that shows
-who is working and what they are doing right now.
+A token-efficient software engineering team of AI agents — from research and product spec to fresh-eyes review, test-first implementation, QA, code review, docs, and marketing — built for **Claude Code**, **Antigravity**, **OpenCode**, **Cursor**, **VS Code (GitHub Copilot)**, **Windsurf**, **Roo Code**, and **Cline**.
 
 ## The team
 
-| Step | Designation | What they do |
+| Step | Role | What they do |
 | --- | --- | --- |
-| – | 🧭 Engineering Manager | The main conversation. Runs the pipeline, briefs each agent, asks you for approval. |
-| 1 | 🔎 Research Analyst | Researches users, competitors and technology with Perplexity, with cited sources. |
-| 2 | 📋 Product Manager | Writes the spec with testable acceptance criteria. |
-| 3 | 🐟 Goldfish Review Board | Fresh-eyes reviewers from the Elephant-Goldfish (EGM) plugin: Zoom-out, Fresh-eyes Reader, Design Critic, Build-readiness. |
-| 4 | 🎨 UX Designer | Designs screens, flows, wording and accessibility. |
-| 5 | 💻 Software Engineer | Writes the code, test-first. |
-| 6 | 🧪 QA Engineer | Tests every acceptance criterion, end to end. |
-| 7 | 🛡️ Code Reviewer + 🔭 Zoom-out | Bugs, security, complexity, and "is this the simplest change?". |
-| 8 | 📝 Technical Writer | README, guides, changelog. |
-| 9 | 📣 Product Marketing Manager | Explains the result in plain, customer-facing language. |
+| – | 🧭 Engineering Manager | Runs the pipeline, briefs each role, tracks `STATUS.md`, and pauses for your approval. |
+| 1 | 🔎 Research Analyst | Researches users, competitors, and technology via Perplexity MCP (or web search) with dated citations. |
+| 2 | 📋 Product Manager | Writes `02-spec.md` with clear non-goals, testable acceptance criteria, and an implementation plan. |
+| 3 | 🐟 Fresh-Eyes ("Goldfish") Reviewer | Cold, context-isolated reviewers using bundled standards (`zoom-out`, `build-readiness`, `comprehension`, `design-critic`, `codebase-details`). Zero external plugin required. |
+| 4 | 🎨 UX Designer | Designs user flows, screen states, copy, and WCAG 2.1 AA accessibility (`04-design.md`). |
+| 5 | 💻 Software Engineer | Implements the approved spec test-first (`05-build-notes.md`). |
+| 6 | 🧪 QA Engineer | Verifies every acceptance criterion end-to-end (`06-test-report.md`). |
+| 7 | 🛡️ Code Reviewer + 🔭 Zoom-out | Audits correctness, security, blast radius, and simplicity (`07-code-review.md`, `07-zoom-out.md`). |
+| 8 | 📝 Technical Writer | Updates README, guides, and CHANGELOG (`08-docs-summary.md`). |
+| 9 | 📣 Product Marketing Manager | Translates what shipped into plain customer-facing copy and FAQ (`09-marketing-brief.md`). |
 
-You approve twice: after the spec is reviewed, and at the end. Nothing is
-committed, pushed or published without your yes.
+You approve twice: after the spec passes fresh-eyes review, and at wrap-up. Nothing is committed, pushed, or deployed without your explicit yes.
 
-## Use it
+---
 
-- `/dev-team:build-feature <your idea>` starts the pipeline (standard size).
-- `/dev-team:build-feature --lite <small change>`: skips research, UX and
-  marketing, and uses one Goldfish reviewer. Cheapest.
-- `/dev-team:build-feature --full <big feature>`: all four Goldfish reviewers
-  and deeper research.
-- `/dev-team:fix-bug <the bug>` fixes a bug in an existing codebase (see below).
-- `/dev-team` opens the dashboard.
-- `/dev-team:models` shows or changes which AI models the team runs on.
+## Install in Your IDE
 
-## Fixing a bug in an existing codebase
+Requires Node.js 20+ for the CLI installer (or copy directly from [`bundles/`](./bundles) with zero dependencies).
 
-Open a session in the project's folder and describe the bug: what happens,
-steps to reproduce, expected vs actual, error output.
+### Quick Install via CLI
 
-```
-/dev-team:fix-bug The cart total is wrong when a discount code is applied twice. Steps: add item, apply SAVE10 twice. Expected $90, got $81.
-```
-
-1. **Reproduce** (QA Engineer): runs the project and the steps, and writes a
-   test that fails because of the bug. Not reproduced? It stops and asks you.
-2. **Diagnose** (Software Engineer): finds the root cause at `file:line` with
-   evidence, and what else is at risk. No code changes yet.
-3. **Fresh-eyes check** (Goldfish Zoom-out): root cause or only the symptom?
-   Then **you approve** the fix plan.
-4. **Fix test-first** (Software Engineer): the failing test passes, and the
-   whole existing suite still passes.
-5. **Verify** (QA Engineer) and 6. **review** (Code Reviewer, from the diff
-   outward through every caller).
-7. **Log it** (Technical Writer): a CHANGELOG entry.
-
-`--auto` skips the approvals (it still never commits); `--full` adds a second
-Goldfish reviewer and a Zoom-out review of the fix for hard or risky bugs.
-Like a human team, it needs a project it can run, and it does best on bugs it
-can reproduce; for bugs seen only in production, give it logs.
-
-## Token use
-
-- Each agent runs on the tier its job needs: deep (Product Manager, Software
-  Engineer, Code Reviewer), mid (Research, UX, QA, Marketing), fast
-  (Technical Writer).
-- Agents hand back at most 8 lines; the detail stays in their files, and the
-  Engineering Manager opens a file only when it needs to decide something.
-- Fix rounds resume the same agent instead of starting a new one, so it keeps
-  its context and prompt cache.
-- Research and QA have explicit budgets (searches, tests).
-- The dashboard shows each agent's model and an estimate of the session cost.
-- Each agent has a reasoning effort to match its job: high for the Product
-  Manager, Software Engineer and Code Reviewer, medium for the others, low for
-  the Technical Writer. The Research Analyst and Marketing skip loading the
-  project's CLAUDE.md, which they don't need.
-
-## Shared tool list
-
-`team-tools.json` (at the plugin root) is the one list of tools every
-dev-team agent is offered. Tools the team never uses (database, design,
-chat, desktop-control and app-management connectors) are kept out of the
-agents, so they don't carry those tools' descriptions in every request.
-
-- Edit the file to add or remove a tool; `*` matches many (`mcp__*playwright*`).
-- If an agent needs a tool that isn't listed, it stops with `NEEDS TOOL`, and
-  the Engineering Manager asks you: add it, continue without it, or stop.
-- Your own main conversation and other plugins' agents are not affected.
-- `"enabled": false` offers agents every tool again. If the file is missing
-  or broken, agents get every tool too, so a bad edit never stops a run.
-
-## Code graph (graphify): fewer tokens
-
-**Why install it:** without it, agents open whole files to find code, and
-every line read costs tokens. With graphify, they ask a map ("where is
-`start` defined? what calls it?"), get a few lines back and read only those.
-The bigger the project, the more it saves, and building the map is free.
-
-### How it works
-
-1. [graphify](https://github.com/Graphify-Labs/graphify) (Apache-2.0) reads
-   your source code and builds a map of it: every function and class, who
-   calls whom, which file imports which, and which tests touch what.
-2. The map is saved in `graphify-out/graph.json` in your project.
-3. Code-facing agents (PM, engineer, QA, reviewer, writer) look things up
-   through the plugin's `code-graph` skill instead of reading files.
-4. **The map only says where to look.** Agents always read the real lines
-   before they edit, test or judge anything, and they double-check any "not
-   found" with a text search, because graphify can miss some tests and
-   callers. The engineer refreshes the map after each change.
-
-### How to install it
-
-You need Python 3. Then run:
+Run from inside your target project folder:
 
 ```bash
-pip install graphifyy
+# OpenCode (.opencode/{agents,commands,skills} + merges opencode.json; no package.json needed in target project)
+npx github:KarunaamruthanSS/dev-team init --ide opencode
+
+# OpenCode (global install into ~/.config/opencode)
+npx github:KarunaamruthanSS/dev-team init --ide opencode --global
+
+# Google Antigravity (global plugin into ~/.gemini/config/plugins/dev-team)
+npx github:KarunaamruthanSS/dev-team init --ide antigravity --global
+
+# Google Antigravity (workspace-only into .agents/)
+npx github:KarunaamruthanSS/dev-team init --ide antigravity
+
+# Cursor (.cursor/{agents,commands,skills,rules,mcp.json})
+npx github:KarunaamruthanSS/dev-team init --ide cursor
+
+# VS Code / GitHub Copilot (.github/{agents,prompts,skills} + .vscode/mcp.json)
+npx github:KarunaamruthanSS/dev-team init --ide vscode
+
+# Windsurf (.windsurf/{workflows,roles,skills,rules})
+npx github:KarunaamruthanSS/dev-team init --ide windsurf
+
+# Roo Code (.roomodes + .roo/{rules-dev-team-manager,skills,mcp.json})
+npx github:KarunaamruthanSS/dev-team init --ide roo
+
+# Cline (.clinerules/{workflows,roles,skills})
+npx github:KarunaamruthanSS/dev-team init --ide cline
+
+# Multiple IDEs at once (merges existing JSON configs non-destructively)
+npx github:KarunaamruthanSS/dev-team init --ide opencode,cursor,vscode
 ```
 
-The package name has a double **y** (`graphifyy`); the command it installs
-is `graphify`. Check it works from any project folder:
+> **Windows legacy MCP hosts:** All generated MCP configs use cross-platform `npx` by default. If an older Windows client fails to spawn `npx` directly, add `--os windows-cmd` to emit `cmd /c npx`.
+
+### Claude Code (Native Plugin + Live Dashboard)
+
+This repository's root is also a native Claude Code plugin (including the live JSX side-pane dashboard and `team-tools.json` filter):
+
+- Load or install directly in Claude Code via `/plugin`, or copy into a workspace `.claude/` folder with:
+  ```bash
+  npx github:KarunaamruthanSS/dev-team init --ide claude
+  ```
+
+### Zero-CLI Manual Copy
+
+Pre-built bundles for every IDE live under [`bundles/`](./bundles):
+
+| IDE | Pre-built Folder | Target Location |
+| --- | --- | --- |
+| **Antigravity** | `bundles/antigravity/` | `~/.gemini/config/plugins/dev-team/` |
+| **OpenCode** | `bundles/opencode/` | Project root (`.opencode/` + `opencode.json`) or `~/.config/opencode/` |
+| **Cursor** | `bundles/cursor/.cursor/` | Project `.cursor/` |
+| **VS Code Copilot** | `bundles/vscode-copilot/` | Project `.github/` + `.vscode/mcp.json` |
+| **Windsurf** | `bundles/windsurf/.windsurf/` | Project `.windsurf/` |
+| **Roo Code** | `bundles/roo-code/` | Project `.roomodes` + `.roo/` |
+| **Cline** | `bundles/cline/.clinerules/` | Project `.clinerules/` |
+
+---
+
+## Commands & Workflows
+
+| Workflow | Claude Code | OpenCode / Cursor / Copilot / Windsurf | Cline | Antigravity Skill | Roo Code Mode |
+| --- | --- | --- | --- | --- | --- |
+| **Build a feature** | `/dev-team:build-feature [--lite\|--full] <idea>` | `/dev-team-build-feature [--lite\|--full] <idea>` | `/dev-team-build-feature.md <idea>` | `dev-team-build-feature` | `🧭 Dev Team Manager` |
+| **Fix a bug** | `/dev-team:fix-bug [--full] [--auto] <bug>` | `/dev-team-fix-bug [--full] [--auto] <bug>` | `/dev-team-fix-bug.md <bug>` | `dev-team-fix-bug` | `🧭 Dev Team Manager` |
+| **Resume a run** | `/dev-team:resume [slug]` | `/dev-team-resume [slug]` | `/dev-team-resume.md [slug]` | `dev-team-resume` | `🧭 Dev Team Manager` |
+| **Configure models** | `/dev-team:models ...` | `/dev-team-models ...` | `/dev-team-models.md ...` | `dev-team-models` | Per-mode API profile |
+| **Live dashboard** | `/dev-team` | `docs/team/<slug>/STATUS.md` | `docs/team/<slug>/STATUS.md` | `docs/team/<slug>/STATUS.md` | `STATUS.md` |
+
+- `--lite`: small change — skips research, UX, and marketing, and runs 1 fresh-eyes lens (`zoom-out`).
+- *(default)* `standard`: balanced research, 2 fresh-eyes lenses (`zoom-out` + `build-readiness`), conditional UX, code review + post-build zoom-out, and concise marketing brief.
+- `--full`: thorough research, all 4 fresh-eyes lenses (`zoom-out`, `build-readiness`, `comprehension`, `design-critic`) with individual raw reports saved under `03-goldfish/`.
+
+### Example Run (e.g. OpenCode / Cursor / Copilot / Windsurf)
+
+```text
+# Build a new feature
+/dev-team-build-feature Add a Pomodoro focus timer with 25m focus, 5m break, and keyboard shortcuts
+
+# Fix a bug test-first in an existing repo
+/dev-team-fix-bug Cart total is wrong when SAVE10 is applied twice. Steps: add $100 item, apply SAVE10 twice. Expected $90, got $81.
+
+# Continue a long run in a fresh chat session
+/dev-team-resume pomodoro-timer
+```
+*(In Claude Code plugin mode, replace `/dev-team-` with `/dev-team:`; in Antigravity, say `Use dev-team-build-feature to build: ...`.)*
+
+---
+
+## How Memory & `docs/team/` Work
+
+**Note:** `docs/team/` does **not** belong inside this plugin repository — it is created automatically at **runtime inside the project you are building** when you start a run:
+
+| Path (in your target project) | Purpose |
+| --- | --- |
+| `docs/team/PROJECT-MAP.md` | Stack, run/test commands, folder layout, and `graphify` path (under 60 lines). Created once at Step 0 and reused across runs so agents don't waste tokens re-exploring. |
+| `docs/team/LESSONS.md` | Up to 15 short lessons from past runs in that codebase. |
+| `docs/team/<slug>/STATUS.md` | Run checkpoint log: mode, step reached, verdicts, and your decisions. Powers `resume` in a brand-new chat session with an empty context window. |
+| `docs/team/<slug>/01-research.md` … `09-marketing-brief.md` | Structured file handoffs between roles (agents return ≤ 8 lines in chat and leave detail in files). |
+
+In your target projects, always add `graphify-out/` to `.gitignore`. You can either commit `docs/team/` as living design history or ignore `docs/team/<slug>/` while keeping `PROJECT-MAP.md` and `LESSONS.md`.
+
+---
+
+## Optional Setup for Maximum Quality & Token Savings
+
+1. **Code Graph (`graphify`) — Huge Token Savings (Free, Local AST)**:
+   ```bash
+   pip install graphifyy
+   graphify update .
+   ```
+   *(Note the double `y` in the PyPI package name `graphifyy`; the CLI command is `graphify`.)*
+   Agents query `graphify outline`, `def`, `callers`, `tests`, and `affected` through the bundled `code-graph` skill instead of opening entire files, then verify exact lines in source.
+2. **Perplexity MCP (Live Cited Research)**:
+   Set `PERPLEXITY_API_KEY` in your OS environment (in OpenCode's `opencode.json`, `mcp.perplexity.enabled` defaults to `false` when `PERPLEXITY_API_KEY` is unset so non-Node projects run immediately without spawning `npx`; set `"enabled": true` once your key and Node.js are available). When unset, the Research Analyst automatically falls back to built-in web search.
+3. **Claude Code Shared Tool List (`team-tools.json`)**:
+   In Claude Code, `hooks/register.tsx` filters tools offered to `dev-team:*` subagents down to `team-tools.json` (~45% / ~28k fewer input tokens per subagent spawn). Set `"enabled": false` to offer all connected tools.
+
+---
+
+## Repository Architecture (Contributors)
+
+Canonical prompts and skills live in [`core/`](./core) so edits stay in sync across every IDE:
+
+```text
+core/
+├── agents/      # 9 role definitions with tier & access metadata
+├── workflows/   # build-feature, fix-bug, resume, models templates
+└── skills/      # code-graph, perplexity-research, fresh-eyes-review (+ standards)
+```
+
+After editing anything in `core/`, rebuild all IDE targets and run the validation suite:
 
 ```bash
-graphify update .
+npm run build
+npm test
 ```
-
-If your terminal says `graphify` is not found, the install folder isn't on
-your PATH. On Windows, `pip install --user` puts it in
-`%APPDATA%\Python\Python3XX\Scripts\`. Add that folder to PATH, or let the
-team find it there: step 0 looks in that folder and records the full path in
-`docs/team/PROJECT-MAP.md`.
-
-### How to use it
-
-- **Nothing to do in a run.** `/dev-team:build-feature` and
-  `/dev-team:fix-bug` run `graphify update .` at step 0, and the agents use
-  the map by themselves. If graphify isn't installed, the team says so once
-  and falls back to normal file search.
-- **Look things up yourself** from the project folder:
-
-  | You want | Command |
-  | --- | --- |
-  | A file's functions with line numbers | `graphify outline app.js` |
-  | Where something is defined | `graphify def start` |
-  | Who calls it | `graphify callers start` |
-  | Tests that use it | `graphify tests start` |
-  | What a change could break | `graphify affected start --depth 2` |
-
-- **See your project's structure:** open `graphify-out/graph.html` in a
-  browser.
-- **Keep it free:** the team never runs `graphify extract` on docs or
-  images, because that sends files to an AI model and costs tokens.
-- Add `graphify-out/` to your `.gitignore`. It is rebuilt from the code at
-  any time.
-
-## Memory and context window
-
-The team keeps its memory in files, not in the chat, so a full context window
-never loses work:
-
-| File | Holds |
-| --- | --- |
-| `docs/team/PROJECT-MAP.md` | Stack, commands and layout, written once; agents read it instead of exploring |
-| `docs/team/LESSONS.md` | Up to 15 lessons from past runs |
-| `docs/team/<feature>/STATUS.md` | The run's log: step reached, results, your decisions, open items |
-
-- `/dev-team:resume <feature>` continues a run in a **new session** from its
-  `STATUS.md`, with an empty context. Use it after a long run or a fix loop.
-- When Claude Code compacts a long conversation, the dashboard mod tells the
-  summary to keep the run's state and to re-read `STATUS.md` afterwards.
-- The dashboard shows the feature in progress and where its log is.
-
-## Models: Claude, open source or any provider
-
-Agents ask for a tier, and a profile maps tiers to real models:
-
-| Command | Runs the team on |
-| --- | --- |
-| `/dev-team:models claude` | Claude (default) |
-| `/dev-team:models ollama deep=qwen3-coder mid=qwen3-coder fast=qwen3-coder` | open-source models on your computer (Ollama 0.14+) |
-| `/dev-team:models gateway http://localhost:4000 deep=team-deep mid=team-mid fast=team-fast` | any provider through a LiteLLM proxy; see `models/litellm-config.example.yaml` |
-| `/dev-team:models custom <url> deep=… mid=… fast=…` | any server that speaks the Anthropic Messages API |
-
-The profile is written to the project's `.claude/settings.local.json` and
-takes effect in a new session. Keys are never written to files: set
-`ANTHROPIC_AUTH_TOKEN` in your own environment for a gateway.
-
-Every agent writes its work to `docs/team/<feature>/` in your project
-(`01-research.md` … `09-marketing-brief.md`), so you can read each hand-off.
-
-## The dashboard
-
-- **Pipeline bar**: how many of the 9 steps are done.
-- **One card per team member**: their designation, what they do, and a status:
-  `Not started`, `● Working` (with the task and the step they are on right now,
-  such as "Reading spec.md" or "Running the tests"), `✓ Done`, or
-  `✗ Needs attention`.
-- **Watch** opens a working agent's own conversation.
-- **Recent activity**: who started and finished what.
-
-## Setup
-
-1. **Perplexity** (research): get an API key from Perplexity, then set it as a
-   Windows user environment variable named `PERPLEXITY_API_KEY` and restart the
-   Claude app. Without it, the Research Analyst uses web search instead.
-   The server starts with `cmd /c npx`, so Node.js must be installed. On macOS
-   or Linux, change `.mcp.json` to run `npx` directly.
-2. **Goldfish reviews**: the EGM plugin (`egm@egm`) must be installed.
-3. **Recommended plugins**: see the next section. The team works without
-   them, but some agents do a better job with them.
-4. **Code graph** (recommended, saves tokens): `pip install graphifyy`.
-   See [Code graph (graphify)](#code-graph-graphify-fewer-tokens).
-
-## Recommended plugins
-
-The agents are told to use these skills when they are installed. If one is
-missing, the agent skips it and works from its own instructions, so nothing
-breaks. Install them from the Anthropic Directory (the plugin catalog in the
-Claude app, or `/plugin` in Claude Code).
-
-| Plugin | Skill the team uses | Used by | Why it helps |
-| --- | --- | --- | --- |
-| **Superpowers** (obra) | `test-driven-development` | Software Engineer | A strict write-the-test-first routine for every change. |
-| **Product Management** (Anthropic) | `write-spec` | Product Manager | A proven structure for feature specs and acceptance criteria. |
-
-Other plugins the agents use when present: Playwright and E2E Test Generator
-(QA), Context7 (Software Engineer, library docs), Security Guidance and
-pr-review-toolkit (Code Reviewer), Marketing and Product Marketing (marketing
-brief).
-
-**Token note:** Superpowers adds a start-of-session hook that loads its
-instructions into every session. Expect a slightly higher token cost per
-session after installing it.

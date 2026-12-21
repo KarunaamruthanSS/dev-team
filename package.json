@@ -1,0 +1,38 @@
+{
+  "name": "dev-team-plugin",
+  "version": "1.1.0",
+  "description": "A token-efficient AI software engineering team (research, PM, fresh-eyes review, UX, engineering, QA, code review, docs, marketing) for Claude Code, Antigravity, OpenCode, Cursor, VS Code Copilot, Windsurf, Roo Code, and Cline.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "dev-team": "./bin/dev-team.mjs"
+  },
+  "files": [
+    ".claude-plugin",
+    ".mcp.json",
+    "agents",
+    "bin",
+    "bundles",
+    "commands",
+    "core",
+    "hooks",
+    "models",
+    "scripts",
+    "skills",
+    "team-tools.json",
+    "types",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node ./bin/dev-team.mjs build",
+    "test": "node --test ./tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KarunaamruthanSS/dev-team.git"
+  }
+}

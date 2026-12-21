@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "dev-team-perplexity": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@perplexity-ai/mcp-server"
+      ]
+    }
+  }
+}
