@@ -1,7 +1,7 @@
 {
   "name": "dev-team-plugin",
   "version": "1.1.0",
-  "description": "A token-efficient AI software engineering team (research, PM, fresh-eyes review, UX, engineering, QA, code review, docs, marketing) for Claude Code, Antigravity, OpenCode, Cursor, VS Code Copilot, Windsurf, Roo Code, and Cline.",
+  "description": "A token-efficient AI software engineering team (research, PM, fresh-eyes review, UX, engineering, QA, code review, docs, marketing) for Claude Code, Antigravity, OpenCode, Cursor, VS Code Copilot, Windsurf, Roo Code, Cline, and Devin.",
   "license": "MIT",
   "type": "module",
   "bin": {

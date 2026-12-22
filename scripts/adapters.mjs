@@ -10,6 +10,7 @@ export const SUPPORTED_IDES = [
   'windsurf',
   'roo',
   'cline',
+  'devin',
 ]
 
 const AGENT_ORDER = [
@@ -763,6 +764,64 @@ export function buildClineFiles(core, options = {}) {
   return files
 }
 
+// ---------------------------------------------------------------------------
+// 9. Devin Adapter (AGENTS.md + .devin/{roles,skills}/)
+// ---------------------------------------------------------------------------
+export function buildDevinFiles(core, options = {}) {
+  const files = new Map()
+  const isGlobal = options.scope === 'global'
+  const prefix = isGlobal ? '' : '.devin/'
+
+  for (const agent of core.agents) {
+    files.set(
+      `${prefix}roles/dev-team-${agent.slug}.md`,
+      `# ${agent.meta.icon} ${agent.meta.title}\n\n${agent.body}`,
+    )
+  }
+
+  const delegationNote = [
+    `- **Sequential or sub-session role execution.** For each pipeline step, read only \`${prefix}roles/dev-team-<role>.md\` and the step's input files in \`docs/team/<slug>/\`, execute that role strictly within its rules and length budget, write its output file and \`STATUS.md\`, and pause for user approval at every approval gate.`,
+    '- Suggest starting a fresh Devin session with `dev-team-resume` whenever context gets long or before a cold fresh-eyes review.',
+  ].join('\n')
+
+  for (const wf of core.workflows) {
+    const skillName = `dev-team-${wf.slug}`
+    const fm = [
+      '---',
+      `name: ${skillName}`,
+      `description: ${yamlScalar(wf.meta.description)}`,
+      '---',
+      '',
+    ]
+    const rendered = renderWorkflowBody(wf.body, {
+      argumentsLine: 'Apply this workflow to the feature, bug, or arguments requested by the user.',
+      agentPrefix: 'dev-team-',
+      delegationNote,
+      resumeCmd: 'dev-team-resume',
+      standardsDir: `${prefix}skills/fresh-eyes-review/references`,
+    })
+    files.set(`${prefix}skills/${skillName}/SKILL.md`, fm.join('\n') + rendered)
+  }
+
+  copySkillsInto(files, core.skills, `${prefix}skills`)
+
+  files.set(
+    'AGENTS.md',
+    [
+      '# Dev Team Pipeline (Devin)',
+      '',
+      'When the user asks to build a feature, fix a bug with the dev team, or resume a `docs/team/<slug>/` run:',
+      `- Activate the matching skill in \`${prefix}skills/\`: \`dev-team-build-feature\`, \`dev-team-fix-bug\`, \`dev-team-resume\`, or \`dev-team-models\`.`,
+      `- Load role instructions on demand from \`${prefix}roles/dev-team-<role>.md\` rather than reading every role upfront.`,
+      '- Store all inter-agent handoffs in `docs/team/<slug>/` (`STATUS.md`, `01-research.md` ... `09-marketing-brief.md`) plus shared `docs/team/PROJECT-MAP.md` and `docs/team/LESSONS.md`.',
+      `- Use \`${prefix}skills/code-graph/SKILL.md\` (\`graphify\`) before reading whole source files whenever \`graphify-out/graph.json\` is present.`,
+      '',
+    ].join('\n'),
+  )
+
+  return files
+}
+
 export function buildAdapterFiles(ide, core, options = {}) {
   switch (ide) {
     case 'claude':
@@ -781,6 +840,8 @@ export function buildAdapterFiles(ide, core, options = {}) {
       return buildRooFiles(core, options)
     case 'cline':
       return buildClineFiles(core, options)
+    case 'devin':
+      return buildDevinFiles(core, options)
     default:
       throw new Error(`Unsupported IDE "${ide}". Supported: ${SUPPORTED_IDES.join(', ')}`)
   }

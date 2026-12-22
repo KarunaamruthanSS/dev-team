@@ -1,6 +1,6 @@
 # Dev Team
 
-A token-efficient software engineering team of AI agents — from research and product spec to fresh-eyes review, test-first implementation, QA, code review, docs, and marketing — built for **Claude Code**, **Antigravity**, **OpenCode**, **Cursor**, **VS Code (GitHub Copilot)**, **Windsurf**, **Roo Code**, and **Cline**.
+A token-efficient software engineering team of AI agents — from research and product spec to fresh-eyes review, test-first implementation, QA, code review, docs, and marketing — built for **Claude Code**, **Antigravity**, **OpenCode**, **Cursor**, **VS Code (GitHub Copilot)**, **Windsurf**, **Roo Code**, **Cline**, and **Devin**.
 
 ## The team
 
@@ -57,6 +57,12 @@ npx github:KarunaamruthanSS/dev-team init --ide roo
 # Cline (.clinerules/{workflows,roles,skills})
 npx github:KarunaamruthanSS/dev-team init --ide cline
 
+# Devin (AGENTS.md + .devin/{roles,skills} in project root)
+npx github:KarunaamruthanSS/dev-team init --ide devin
+
+# Devin (global install into ~/.config/devin or %APPDATA%\devin)
+npx github:KarunaamruthanSS/dev-team init --ide devin --global
+
 # Multiple IDEs at once (merges existing JSON configs non-destructively)
 npx github:KarunaamruthanSS/dev-team init --ide opencode,cursor,vscode
 ```
@@ -85,12 +91,13 @@ Pre-built bundles for every IDE live under [`bundles/`](./bundles):
 | **Windsurf** | `bundles/windsurf/.windsurf/` | Project `.windsurf/` |
 | **Roo Code** | `bundles/roo-code/` | Project `.roomodes` + `.roo/` |
 | **Cline** | `bundles/cline/.clinerules/` | Project `.clinerules/` |
+| **Devin** | `bundles/devin/` | Project root (`AGENTS.md` + `.devin/`) or `~/.config/devin/` |
 
 ---
 
 ## Commands & Workflows
 
-| Workflow | Claude Code | OpenCode / Cursor / Copilot / Windsurf | Cline | Antigravity Skill | Roo Code Mode |
+| Workflow | Claude Code | OpenCode / Cursor / Copilot / Windsurf | Cline | Antigravity / Devin Skill | Roo Code Mode |
 | --- | --- | --- | --- | --- | --- |
 | **Build a feature** | `/dev-team:build-feature [--lite\|--full] <idea>` | `/dev-team-build-feature [--lite\|--full] <idea>` | `/dev-team-build-feature.md <idea>` | `dev-team-build-feature` | `🧭 Dev Team Manager` |
 | **Fix a bug** | `/dev-team:fix-bug [--full] [--auto] <bug>` | `/dev-team-fix-bug [--full] [--auto] <bug>` | `/dev-team-fix-bug.md <bug>` | `dev-team-fix-bug` | `🧭 Dev Team Manager` |

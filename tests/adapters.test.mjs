@@ -148,16 +148,28 @@ test('VS Code Copilot, Cursor, Windsurf, Roo Code, and Cline schemas and JSON me
   assert.ok(mergedOpenCode.mcp.github)
   assert.ok(mergedOpenCode.mcp.perplexity)
 
-  // Test CLI init into a temporary project directory for opencode + cursor
+  // Test CLI init into a temporary project directory for opencode + cursor + devin
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dev-team-test-'))
   try {
-    execFileSync(process.execPath, [CLI_PATH, 'init', '--ide', 'opencode,cursor', '--target', tmpDir], {
+    execFileSync(process.execPath, [CLI_PATH, 'init', '--ide', 'opencode,cursor,devin', '--target', tmpDir], {
       stdio: 'pipe',
     })
     assert.ok(fs.existsSync(path.join(tmpDir, 'opencode.json')))
     assert.ok(fs.existsSync(path.join(tmpDir, '.opencode', 'agents', 'dev-team-software-engineer.md')))
     assert.ok(fs.existsSync(path.join(tmpDir, '.cursor', 'commands', 'dev-team-build-feature.md')))
+    assert.ok(fs.existsSync(path.join(tmpDir, 'AGENTS.md')))
+    assert.ok(fs.existsSync(path.join(tmpDir, '.devin', 'roles', 'dev-team-software-engineer.md')))
+    assert.ok(fs.existsSync(path.join(tmpDir, '.devin', 'skills', 'dev-team-build-feature', 'SKILL.md')))
+    assert.ok(
+      fs.existsSync(path.join(tmpDir, '.devin', 'skills', 'fresh-eyes-review', 'references', 'zoom-out-standard.md')),
+    )
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
+
+  // Test Devin global scope layout
+  const devinGlobal = buildAdapterFiles('devin', core, { scope: 'global' })
+  assert.ok(devinGlobal.has('AGENTS.md'))
+  assert.ok(devinGlobal.has('roles/dev-team-software-engineer.md'))
+  assert.ok(devinGlobal.has('skills/dev-team-build-feature/SKILL.md'))
 })

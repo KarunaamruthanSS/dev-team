@@ -22,6 +22,7 @@ const BUNDLE_DIRS = {
   windsurf: 'bundles/windsurf',
   roo: 'bundles/roo-code',
   cline: 'bundles/cline',
+  devin: 'bundles/devin',
 }
 
 const IDE_ALIASES = {
@@ -39,6 +40,7 @@ const IDE_ALIASES = {
   roo: 'roo',
   'roo-code': 'roo',
   cline: 'cline',
+  devin: 'devin',
 }
 
 function parseArgs(argv) {
@@ -77,12 +79,12 @@ Usage:
   dev-team list                          List supported IDEs and output paths
 
 Supported --ide values:
-  claude, antigravity, opencode, cursor, vscode (or copilot), windsurf, roo, cline, all
+  claude, antigravity, opencode, cursor, vscode (or copilot), windsurf, roo, cline, devin, all
 
 Options:
   --target, -t <dir>   Target project directory (default: current working directory)
   --global, -g         Install globally where supported (Antigravity ~/.gemini/config/plugins/dev-team,
-                       OpenCode ~/.config/opencode)
+                       OpenCode ~/.config/opencode, Devin ~/.config/devin or %APPDATA%\\devin)
   --os <mode>          MCP command format: posix (default npx) or windows-cmd (cmd /c npx)
   --help, -h           Show this message
 `)
@@ -145,6 +147,12 @@ function runInstall(args) {
       } else if (ide === 'opencode') {
         targetDir = path.join(os.homedir(), '.config', 'opencode')
         scope = 'global'
+      } else if (ide === 'devin') {
+        targetDir =
+          process.platform === 'win32'
+            ? path.join(process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming'), 'devin')
+            : path.join(os.homedir(), '.config', 'devin')
+        scope = 'global'
       } else {
         console.warn(`! --global is not supported for ${ide}; installing to workspace ${cwdTarget}`)
       }
@@ -176,6 +184,7 @@ function runList() {
   console.log('  windsurf     → .windsurf/{workflows,roles,skills,rules} (bundles/windsurf)')
   console.log('  roo          → .roomodes + .roo/{rules-dev-team-manager,skills,mcp.json} (bundles/roo-code)')
   console.log('  cline        → .clinerules/{workflows,roles,skills} (bundles/cline)')
+  console.log('  devin        → AGENTS.md + .devin/{roles,skills} or ~/.config/devin (bundles/devin)')
 }
 
 try {
