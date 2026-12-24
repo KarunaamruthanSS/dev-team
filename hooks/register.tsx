@@ -4,21 +4,26 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { FeedItem, Lead, Run, RunStatus } from '../types'
 import {
   ago,
-  BOARD,
   BOARD_ROLE,
   BOARD_STEP,
   classify,
   describeStep,
   duration,
   LEAD,
+  lensOf,
   MEMBERS,
+  modeOf,
+  SKIPPED,
   STEPS,
+  whoDid,
 } from './roster'
 import type { TeamTools } from './team-tools'
 import { isListed, isTeamAgent, parseTeamTools } from './team-tools'
 
 const PANE = 'dev-team'
 const TITLE = 'Dev Team'
+/** The review of the build: the Code Reviewer's step. */
+const REVIEW_STEP = 7
 
 // The shared tool list, read from team-tools.json and kept for 10 seconds, so
 // an agent's start (one question per tool) reads the file once and an edit to
@@ -47,6 +52,7 @@ const lead = atom({ plugin: 'dev-team', key: 'lead' } as const, { status: 'idle'
 const now = atom({ plugin: 'dev-team', key: 'now' } as const, 0)
 const cost = atom({ plugin: 'dev-team', key: 'cost' } as const, null)
 const activeRun = atom({ plugin: 'dev-team', key: 'activeRun' } as const, null)
+const mode = atom({ plugin: 'dev-team', key: 'mode' } as const, null)
 
 /** A write into docs/team/<slug>/... names the run in progress. */
 const RUN_FOLDER = /docs[\\/]team[\\/]([a-z0-9][a-z0-9-]*)[\\/]/i
@@ -91,7 +97,7 @@ async function finish($: $, agentId: string, status: RunStatus): Promise<void> {
 
   if (ended === undefined) return
 
-  const { member } = classify(ended.type)
+  const member = whoDid(ended)
   const took = duration(at - ended.startedAt)
   const words: Record<RunStatus, [string, FeedItem['tone']]> = {
     done: [`finished “${ended.task}” in ${took}`, 'done'],
@@ -158,6 +164,13 @@ export const register: Register = on => {
 
     if (agentId !== undefined) {
       const at = await $.clock.now()
+      const isReviewer = classify(e.subagentType).kind === 'board'
+      // A review after the engineer's latest job is of the build; one after the
+      // Product Manager's is of the spec.
+      const latest = (await read($, runs))
+        .map(one => classify(one.type).member.key)
+        .filter(key => key === 'product-manager' || key === 'software-engineer')
+        .pop()
       const run: Run = {
         agentId,
         type: e.subagentType,
@@ -166,10 +179,12 @@ export const register: Register = on => {
         startedAt: at,
         steps: 0,
         model,
+        lens: isReviewer ? lensOf(e.prompt, e.description) : undefined,
+        isBuildReview: isReviewer ? latest === 'software-engineer' : undefined,
       }
       await update($, runs, list => [...list.filter(one => one.agentId !== agentId), run].slice(-60))
       await update($, now, () => at)
-      const { member } = classify(run.type)
+      const member = whoDid(run)
       await log($, `${member.icon} ${member.title} started “${run.task}”`, 'start')
     }
 
@@ -183,7 +198,14 @@ export const register: Register = on => {
     const agentId = e.agentId
     const path = typeof args.file_path === 'string' ? args.file_path : ''
     const slug = (e.tool === 'Write' || e.tool === 'Edit') ? RUN_FOLDER.exec(path)?.[1] : undefined
-    if (slug !== undefined) await update($, activeRun, () => slug)
+    if (slug !== undefined) {
+      const isNewRun = (await read($, activeRun)) !== slug
+      const stated = /[\\/](STATUS|00-brief)\.md$/.test(path)
+        ? modeOf(String(args.content ?? args.new_string ?? ''))
+        : undefined
+      await update($, activeRun, () => slug)
+      if (stated !== undefined || isNewRun) await update($, mode, () => stated ?? null)
+    }
 
     if (agentId === undefined) {
       await update($, lead, boss => ({ ...boss, activity: step }))
@@ -257,6 +279,8 @@ export const register: Register = on => {
     const t = (await read($, now)) || (await $.clock.now())
     const spent = await read($, cost)
     const feature = await read($, activeRun)
+    const runMode = await read($, mode)
+    const skipped = SKIPPED[runMode ?? ''] ?? []
 
     const working = list.filter(run => run.status === 'working')
     const done = list.filter(run => run.status === 'done')
@@ -276,7 +300,11 @@ export const register: Register = on => {
         stepsDone.add(member.step)
       }
     }
-    if (runsOf('board').some(run => run.status === 'done')) stepsDone.add(BOARD_STEP)
+    const reviewed = runsOf('board').filter(run => run.status === 'done')
+    if (reviewed.some(run => run.isBuildReview !== true)) stepsDone.add(BOARD_STEP)
+    // In pro-lite the Zoom-out check of the build is the whole of step 7.
+    if (runMode === 'pro-lite' && reviewed.some(run => run.isBuildReview === true)) stepsDone.add(REVIEW_STEP)
+    const stepsTotal = STEPS - skipped.filter(step => !stepsDone.has(step)).length
 
     const chip = (mine: Run[]): { label: string; color: string; isDim?: boolean } => {
       const busy = mine.filter(run => run.status === 'working')
@@ -326,8 +354,14 @@ export const register: Register = on => {
       return [<Text dimColor>{`Last job: ${last.task}${took}${ranOn}`}</Text>]
     }
 
+    const isLeftOut = (step?: number): boolean =>
+      step !== undefined && (skipped.includes(step) || (runMode === 'pro-lite' && step === REVIEW_STEP))
+
     const card = (key: string, icon: string, title: string, role: string, mine: Run[], step?: number) => {
-      const status = chip(mine)
+      const status =
+        mine.length === 0 && isLeftOut(step)
+          ? { label: `Not used in ${runMode}`, color: 'inactive', isDim: true }
+          : chip(mine)
       const isBusy = mine.some(run => run.status === 'working')
 
       return (
@@ -360,7 +394,7 @@ export const register: Register = on => {
           : { label: 'Ready', color: 'success', text: 'Ready for your next request.' }
 
     const boardRuns = runsOf('board')
-    const boardReviewers = BOARD.filter(member => boardRuns.some(run => classify(run.type).member.key === member.key))
+    const boardReviewers = [...new Map(boardRuns.map(run => [whoDid(run).key, whoDid(run)])).values()]
     const helperRuns = runsOf('helper').slice(-5)
 
     const summary =
@@ -387,7 +421,7 @@ export const register: Register = on => {
           <Text size="heading" weight="semibold">
             Dev Team
           </Text>
-          {feature !== null && <Text>{`Feature: ${feature} · log in docs/team/${feature}/STATUS.md`}</Text>}
+          {feature !== null && <Text>{`Feature: ${feature} · ${runMode === null ? '' : `${runMode} mode · `}log in docs/team/${feature}/STATUS.md`}</Text>}
           <Text dimColor>{summary}</Text>
           {spent !== null && (
             <Text dimColor>{`Session cost so far: about $${spent.toFixed(2)} (an estimate; your bill is the final word)`}</Text>
@@ -396,8 +430,8 @@ export const register: Register = on => {
         <Progress
           label="Pipeline"
           value={stepsDone.size}
-          max={STEPS}
-          valueText={`${stepsDone.size} of ${STEPS} steps done`}
+          max={stepsTotal}
+          valueText={`${stepsDone.size} of ${stepsTotal} steps done`}
         />
         <Box flexDirection="column" gap="sm" overflowY="scroll">
           {list.length === 0 && (
@@ -441,7 +475,7 @@ export const register: Register = on => {
             </Box>
             <Text dimColor>{`Step ${BOARD_STEP} and step 7 · ${BOARD_ROLE}`}</Text>
             {boardReviewers.map(member => {
-              const mine = boardRuns.filter(run => classify(run.type).member.key === member.key)
+              const mine = boardRuns.filter(run => whoDid(run).key === member.key)
               const status = chip(mine)
               const busy = mine.find(run => run.status === 'working')
 
@@ -501,6 +535,7 @@ export const register: Register = on => {
                   await update($, runs, () => [])
                   await update($, feed, () => [])
                   await update($, activeRun, () => null)
+                  await update($, mode, () => null)
                 }}
               />
             </Box>

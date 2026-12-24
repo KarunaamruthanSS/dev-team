@@ -135,8 +135,17 @@ function mcpCommandParts(osMode = 'posix') {
 // ---------------------------------------------------------------------------
 const CLAUDE_TIER_MODEL = { deep: 'opus', mid: 'sonnet', fast: 'haiku' }
 
+/**
+ * The plugin (default) or, with scope "workspace", plain files under a
+ * project's .claude/. Only the plugin gets the `dev-team:` namespace, the
+ * dashboard and the shared tool list, so workspace files carry the prefix in
+ * their own names and mention neither.
+ */
 export function buildClaudeFiles(core, options = {}) {
   const files = new Map()
+  const isWorkspace = options.scope === 'workspace'
+  const base = isWorkspace ? '.claude/' : ''
+  const own = slug => (isWorkspace ? `dev-team-${slug}` : slug)
   const mcp = mcpCommandParts(options.osMode)
 
   files.set(
@@ -159,7 +168,7 @@ export function buildClaudeFiles(core, options = {}) {
   for (const agent of core.agents) {
     const fm = [
       '---',
-      `name: ${agent.meta.name}`,
+      `name: ${own(agent.meta.name)}`,
       `description: ${yamlScalar(agent.meta.description)}`,
     ]
     if (agent.meta.access === 'readonly') {
@@ -173,10 +182,10 @@ export function buildClaudeFiles(core, options = {}) {
     if (agent.meta.color) fm.push(`color: ${agent.meta.color}`)
     fm.push('---', '')
 
-    files.set(`agents/${agent.slug}.md`, fm.join('\n') + agent.body)
+    files.set(`${base}agents/${own(agent.slug)}.md`, fm.join('\n') + agent.body)
   }
 
-  const delegationNote = [
+  const delegationNote = isWorkspace ? '- **Delegate. Do not do the team\'s work yourself.** Start each role with the `Agent` tool (`dev-team-<role>`) and a short 3–6 word `description`. Use `SendMessage` to resume an agent on fix rounds, and `AskUserQuestion` at approval gates.' : [
     '- **Delegate. Do not do the team\'s work yourself.** Start each role with the `Agent` tool (`dev-team:<role>`) and a short 3–6 word `description` (shown on the `/dev-team` dashboard). Use `SendMessage` to resume an agent on fix rounds, and `AskUserQuestion` at approval gates.',
     '- **Shared tool list.** Agents receive the tools in `team-tools.json` at the plugin root (`${CLAUDE_PLUGIN_ROOT}/team-tools.json`). If an agent reports `NEEDS TOOL: <tool> — <why>`, ask the person whether to add it to `team-tools.json`, continue without it, or stop.',
   ].join('\n')
@@ -191,15 +200,15 @@ export function buildClaudeFiles(core, options = {}) {
     ]
     const rendered = renderWorkflowBody(wf.body, {
       argumentsLine: '> $ARGUMENTS',
-      agentPrefix: 'dev-team:',
+      agentPrefix: isWorkspace ? 'dev-team-' : 'dev-team:',
       delegationNote,
-      resumeCmd: '/dev-team:resume',
-      standardsDir: 'skills/fresh-eyes-review/references',
+      resumeCmd: isWorkspace ? '/dev-team-resume' : '/dev-team:resume',
+      standardsDir: `${base}skills/fresh-eyes-review/references`,
     })
-    files.set(`commands/${wf.slug}.md`, fm.join('\n') + rendered)
+    files.set(`${base}commands/${own(wf.slug)}.md`, fm.join('\n') + rendered)
   }
 
-  copySkillsInto(files, core.skills, 'skills')
+  copySkillsInto(files, core.skills, `${base}skills`)
   return files
 }
 
@@ -808,6 +817,7 @@ export function buildDevinFiles(core, options = {}) {
   files.set(
     'AGENTS.md',
     [
+      SECTION_START,
       '# Dev Team Pipeline (Devin)',
       '',
       'When the user asks to build a feature, fix a bug with the dev team, or resume a `docs/team/<slug>/` run:',
@@ -815,6 +825,7 @@ export function buildDevinFiles(core, options = {}) {
       `- Load role instructions on demand from \`${prefix}roles/dev-team-<role>.md\` rather than reading every role upfront.`,
       '- Store all inter-agent handoffs in `docs/team/<slug>/` (`STATUS.md`, `01-research.md` ... `09-marketing-brief.md`) plus shared `docs/team/PROJECT-MAP.md` and `docs/team/LESSONS.md`.',
       `- Use \`${prefix}skills/code-graph/SKILL.md\` (\`graphify\`) before reading whole source files whenever \`graphify-out/graph.json\` is present.`,
+      SECTION_END,
       '',
     ].join('\n'),
   )
@@ -847,38 +858,54 @@ export function buildAdapterFiles(ide, core, options = {}) {
   }
 }
 
-/** Merge JSON MCP/mode config files safely without clobbering existing user keys. */
+const parseJson = text => JSON.parse(text.replace(/^\uFEFF/, ''))
+
+/**
+ * Adds our entries to a user's JSON config. An entry the user already has
+ * under the same name stays as it is. Returns null when the existing file is
+ * not plain JSON (comments, YAML, a typo): the caller must then leave it alone.
+ */
 export function mergeJsonConfig(existingText, incomingText, relPath) {
+  const incoming = JSON.parse(incomingText)
+  let existing
   try {
-    const existing = JSON.parse(existingText)
-    const incoming = JSON.parse(incomingText)
-
-    if (relPath.endsWith('opencode.json')) {
-      existing.$schema = existing.$schema ?? incoming.$schema
-      existing.mcp = { ...(existing.mcp ?? {}), ...(incoming.mcp ?? {}) }
-      return JSON.stringify(existing, null, 2) + '\n'
-    }
-
-    if (relPath.endsWith('.vscode/mcp.json')) {
-      existing.servers = { ...(existing.servers ?? {}), ...(incoming.servers ?? {}) }
-      return JSON.stringify(existing, null, 2) + '\n'
-    }
-
-    if (relPath.endsWith('.roomodes')) {
-      const incomingSlugs = new Set((incoming.customModes ?? []).map(m => m.slug))
-      const kept = (existing.customModes ?? []).filter(m => !incomingSlugs.has(m.slug))
-      existing.customModes = [...kept, ...(incoming.customModes ?? [])]
-      return JSON.stringify(existing, null, 2) + '\n'
-    }
-
-    if (incoming.mcpServers) {
-      existing.mcpServers = { ...(existing.mcpServers ?? {}), ...incoming.mcpServers }
-      return JSON.stringify(existing, null, 2) + '\n'
-    }
+    existing = existingText.trim() === '' ? {} : parseJson(existingText)
   } catch {
-    // Fall back to incoming if existing JSON is invalid
+    return null
   }
-  return incomingText
+  if (existing === null || typeof existing !== 'object' || Array.isArray(existing)) return null
+
+  if (relPath.endsWith('.roomodes')) {
+    // The dev-team-* modes are ours, so a re-install updates them.
+    const incomingSlugs = new Set(incoming.customModes.map(m => m.slug))
+    const kept = (existing.customModes ?? []).filter(m => !incomingSlugs.has(m.slug))
+    existing.customModes = [...kept, ...incoming.customModes]
+  } else {
+    const key = ['mcp', 'servers', 'mcpServers'].find(name => incoming[name])
+    if (incoming.$schema) existing.$schema ??= incoming.$schema
+    existing[key] = { ...incoming[key], ...existing[key] }
+  }
+
+  return JSON.stringify(existing, null, 2) + '\n'
+}
+
+const SECTION_START = '<!-- dev-team:start -->'
+const SECTION_END = '<!-- dev-team:end -->'
+
+/** Puts our marked section into a user's Markdown file, replacing an earlier copy of it. */
+export function mergeMarkedSection(existingText, incomingText) {
+  const start = existingText.indexOf(SECTION_START)
+  const end = existingText.indexOf(SECTION_END)
+  if (start >= 0 && end > start) {
+    return existingText.slice(0, start) + incomingText.trimEnd() + existingText.slice(end + SECTION_END.length)
+  }
+
+  // A file that is only our section, from a version that did not mark it.
+  const bare = incomingText.replace(SECTION_START, '').replace(SECTION_END, '').trim()
+  const existing = existingText.trim()
+  if (existing === '' || existing === bare) return incomingText
+
+  return `${existingText.trimEnd()}\n\n${incomingText}`
 }
 
 const MERGEABLE_JSON = new Set([
@@ -891,19 +918,42 @@ const MERGEABLE_JSON = new Set([
   '.roomodes',
 ])
 
+/** `.vscode/mcp.json` → `.vscode/mcp.dev-team.json`; `.roomodes` → `.roomodes.dev-team`. */
+const besideName = relPath =>
+  relPath.endsWith('.json') ? relPath.replace(/\.json$/, '.dev-team.json') : `${relPath}.dev-team`
+
+/**
+ * Writes the files. With `mergeConfigs`, files a user may already own are
+ * merged; one that cannot be merged is left untouched, ours is written beside
+ * it, and the pair is reported in `skipped`.
+ */
 export function writeFilesMap(targetDir, filesMap, { mergeConfigs = true } = {}) {
   const written = []
+  const skipped = []
   for (const [relPath, content] of filesMap.entries()) {
-    const fullPath = path.join(targetDir, ...relPath.split('/'))
-    fs.mkdirSync(path.dirname(fullPath), { recursive: true })
-
+    let outPath = relPath
     let out = content
-    if (mergeConfigs && MERGEABLE_JSON.has(relPath) && fs.existsSync(fullPath)) {
-      out = mergeJsonConfig(fs.readFileSync(fullPath, 'utf8'), content, relPath)
+    const existingPath = path.join(targetDir, ...relPath.split('/'))
+
+    if (mergeConfigs && fs.existsSync(existingPath)) {
+      const existing = () => fs.readFileSync(existingPath, 'utf8')
+      if (MERGEABLE_JSON.has(relPath)) {
+        out = mergeJsonConfig(existing(), content, relPath)
+        if (out === null) {
+          out = content
+          outPath = besideName(relPath)
+          skipped.push({ existing: relPath, ours: outPath })
+        }
+      } else if (relPath === 'AGENTS.md') {
+        out = mergeMarkedSection(existing(), content)
+      }
     }
 
+    const fullPath = path.join(targetDir, ...outPath.split('/'))
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true })
     fs.writeFileSync(fullPath, out, 'utf8')
-    written.push(relPath)
+    written.push(outPath)
   }
-  return written
+
+  return { written, skipped }
 }

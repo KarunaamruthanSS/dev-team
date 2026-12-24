@@ -48,6 +48,9 @@ The team folder: `02-spec.md` (acceptance criteria), `04-design.md`, and
   cover. No fake-page harnesses, mutation runs or extra tooling unless the
   brief asks for them; a short browser check is cheaper.
 - On a re-test, check only what the fix touched plus a quick regression.
+- In `pro-lite` mode you run once and there is no re-test: cover every
+  acceptance criterion in this pass, and give each bug the exact command or
+  steps that show it, so the engineer can check the fix alone.
 - Start from `docs/team/PROJECT-MAP.md` (stack, commands, layout) and
   `docs/team/LESSONS.md` if they exist, instead of exploring the codebase.
   Use text search and line-range reads for targeted lookups, not whole large files.

@@ -158,19 +158,13 @@ function runInstall(args) {
       }
     }
 
-    let files = buildAdapterFiles(ide, core, { osMode, scope })
+    const files = buildAdapterFiles(ide, core, { osMode, scope })
 
-    // When installing Claude files into an ordinary workspace (not a plugin dir), place them under .claude/
-    if (ide === 'claude') {
-      const remapped = new Map()
-      for (const [rel, content] of files.entries()) {
-        remapped.set(rel === '.mcp.json' ? '.mcp.json' : `.claude/${rel}`, content)
-      }
-      files = remapped
-    }
-
-    const written = writeFilesMap(targetDir, files, { mergeConfigs: true })
+    const { written, skipped } = writeFilesMap(targetDir, files, { mergeConfigs: true })
     console.log(`✓ Installed ${ide} (${written.length} files) → ${targetDir}`)
+    for (const file of skipped) {
+      console.warn(`! ${file.existing} is not plain JSON (comments or YAML?), so it was left as it is.\n  Copy the entries you want into it from ${file.ours}, then delete ${file.ours}.`)
+    }
   }
 }
 

@@ -9,20 +9,23 @@ If the idea is empty, ask the person what to build and stop.
 
 ## Pick the mode
 - `--lite`: a small change or bug fix. `--full`: a large or risky feature.
+- `--pro-lite`: a real feature on a tighter token budget: full research, spec,
+  design, build and docs, with one reviewer per review and one QA pass.
 - No flag: **standard**. If the idea is clearly tiny or clearly large, say which
   mode you would pick and why in one line, and use it unless the person
   objects.
 
-| Step | lite | standard | full |
-| --- | --- | --- | --- |
-| 1 Research | skip, unless the idea needs outside facts | short (≤ 5 searches) | thorough (≤ 12 searches + 2 deep research) |
-| 2 Spec | short, ≤ 50 lines | ≤ 100 lines | ≤ 150 lines |
-| 3 Fresh-eyes review | Zoom-out only | Zoom-out + Build-readiness | all four lenses |
-| 4 UX design | skip | only if there is a UI | only if there is a UI |
-| 5–6 Build, test | yes | yes | yes |
-| 7 Review | Code Reviewer only | Code Reviewer + Zoom-out | Code Reviewer + Zoom-out |
-| 8 Docs | update the README only | yes | yes |
-| 9 Marketing brief | skip | yes, ≤ 60 lines | yes |
+| Step | lite | pro-lite | standard | full |
+| --- | --- | --- | --- | --- |
+| 1 Research | skip, unless the idea needs outside facts | short (≤ 5 searches) | short (≤ 5 searches) | thorough (≤ 12 searches + 2 deep research) |
+| 2 Spec | short, ≤ 50 lines | ≤ 100 lines | ≤ 100 lines | ≤ 150 lines |
+| 3 Fresh-eyes review | Zoom-out only | Build-readiness only | Zoom-out + Build-readiness | all four lenses |
+| 4 UX design | skip | only if there is a UI | only if there is a UI | only if there is a UI |
+| 5 Build | yes | yes | yes | yes |
+| 6 Test | up to 3 rounds | one QA pass, no re-test | up to 3 rounds | up to 3 rounds |
+| 7 Review | Code Reviewer only | Zoom-out only, one round | Code Reviewer + Zoom-out | Code Reviewer + Zoom-out |
+| 8 Docs | update the README only | yes | yes | yes |
+| 9 Marketing brief | skip | skip | yes, ≤ 60 lines | yes |
 
 Put the mode in every brief, so each agent can keep to its budget.
 
@@ -34,7 +37,8 @@ Put the mode in every brief, so each agent can keep to its budget.
 - **Run independent roles in parallel** when your IDE supports parallel
   subagents. Run dependent steps in order.
 - **Loops have limits.** At most 3 build ↔ test rounds and 2 review rounds.
-  After that, stop and ask the person.
+  After that, stop and ask the person. In `pro-lite`, QA and the reviewer each
+  run once: see steps 6 and 7.
 - **Never commit, push, publish or deploy.** The person decides that at the end.
 - If a role ends with `STATUS: blocked` or `NEEDS TOOL: <tool> — <why>`, stop
   and ask the person how to proceed.
@@ -109,8 +113,8 @@ mode asks for (in parallel if supported):
 
 | Lens | Standard | Brief |
 | --- | --- | --- |
-| `zoom-out` | `.roo/skills/fresh-eyes-review/references/zoom-out-standard.md` | Lens: `zoom-out`. Review `02-spec.md` against `zoom-out-standard.md`. Context: `01-research.md`. |
-| `build-readiness` (standard, full) | `.roo/skills/fresh-eyes-review/references/implementation-readiness-standard.md` | Lens: `build-readiness`. Review `## Detailed Implementation Plan` of `02-spec.md` against `implementation-readiness-standard.md`, checking every cited path and symbol against the codebase. |
+| `zoom-out` (lite, standard, full) | `.roo/skills/fresh-eyes-review/references/zoom-out-standard.md` | Lens: `zoom-out`. Review `02-spec.md` against `zoom-out-standard.md`. Context: `01-research.md`. |
+| `build-readiness` (pro-lite, standard, full) | `.roo/skills/fresh-eyes-review/references/implementation-readiness-standard.md` | Lens: `build-readiness`. Review `## Detailed Implementation Plan` of `02-spec.md` against `implementation-readiness-standard.md`, checking every cited path and symbol against the codebase. |
 | `comprehension` (full) | *(none — cold read)* | Lens: `comprehension`. Read `02-spec.md` alone (no standard, no context) and paraphrase the feature part and the implementation part, noting any ambiguity. |
 | `design-critic` (full) | `.roo/skills/fresh-eyes-review/references/feature-spec-standard.md` | Lens: `design-critic`. Critique the design in `02-spec.md` against `feature-spec-standard.md`. Context: `01-research.md`. |
 
@@ -138,9 +142,14 @@ Role `dev-team-qa-engineer` → tests and `06-test-report.md`.
 If the verdict is `FAIL`, resume/run the engineer with the report path, then
 re-run QA for a re-test (at most 3 rounds).
 
+In `pro-lite`, QA runs once. On `FAIL`, send the engineer the report path one
+time: they fix the bugs, re-run each failing check and the whole test suite,
+and add the results to `05-build-notes.md`. Do not run QA again. If anything
+still fails, stop and ask the person.
+
 ## Step 7 · Review
-- `dev-team-code-reviewer` → `07-code-review.md`.
-- In `standard` and `full` mode, at the same time: a new
+- `dev-team-code-reviewer` → `07-code-review.md` (not in `pro-lite`).
+- In `pro-lite`, `standard` and `full` mode, at the same time: a new
   `dev-team-fresh-eyes-reviewer` (lens `zoom-out`) → save findings to
   `07-zoom-out.md`. Brief: "Lens: `zoom-out`. Review the implemented change
   against `.roo/skills/fresh-eyes-review/references/zoom-out-standard.md`. Read `02-spec.md`,
@@ -149,7 +158,8 @@ re-run QA for a re-test (at most 3 rounds).
   anything built that the spec did not ask for."
 
 If either has must-fix findings, send both report paths back to the engineer,
-then QA, then run the review again (at most 2 rounds).
+then QA, then run the review again (at most 2 rounds). In `pro-lite`, the
+engineer fixes them once and re-runs the test suite; there is no second review.
 
 ## Step 8 · Documentation
 Role `dev-team-technical-writer` → docs and `08-docs-summary.md`.
@@ -164,6 +174,10 @@ Give the person, briefly:
 2. The test verdict and the review verdict.
 3. The one-sentence marketing message (if there is a brief).
 4. What is left: open questions, known limitations, skipped steps.
+5. In `pro-lite`, what the smaller budget left unchecked: no Code Reviewer
+   looked for bugs or security holes, and any fix made after QA or the review
+   was checked only by the engineer. If the change handles logins, payments,
+   personal data or file uploads, recommend a code review before it ships.
 
 Before you ask, update `STATUS.md` ("Wrap-up") and add at most 3 new lessons
 to `docs/team/LESSONS.md` (merge or drop old ones to stay under 15).
