@@ -98,6 +98,7 @@ test('a working agent shows its task and current step, then done', async ($, on)
   await ui.unmount()
 })
 
+import { lensOf, modeOf } from './roster'
 import { isListed, isTeamAgent, parseTeamTools } from './team-tools'
 
 test('the shared tool list matches names and patterns, and fails open', async () => {
@@ -129,4 +130,52 @@ test('a team agent is offered only listed tools; others see everything', async (
   expect((await ask('mcp__neon__run_sql', 'dev-team:technical-writer')).isOffered).toBe(false)
   expect((await ask('mcp__neon__run_sql', 'egm:egm-zoom-out')).isOffered).toBe(true)
   expect((await ask('mcp__neon__run_sql')).isOffered).toBe(true)
+})
+
+test('a pro-lite run names each reviewer, leaves out what it skips, and can finish', async ($, on) => {
+  let next = 0
+  on('clock.now', () => ({ value: 1_000_000 }))
+  on('tool.call', () => ({ result: {} }))
+  on('agent.spawn', () => ({ model: 'm', agentId: `a${++next}` }))
+  on('agent.report', () => ({ text: 'ok', review: 'none' }))
+  const start = (type: string, description: string, prompt = '') =>
+    $.agent.spawn({ subagentType: `dev-team:${type}`, description, prompt } as never)
+  const finish = (agentId: string) =>
+    $.agent.report({ agentId, subagentType: 'x', provider: { plugin: 'dev-team', tier: 'user' }, status: 'completed', text: '' })
+  const job = async (type: string, description: string, prompt?: string) => {
+    await start(type, description, prompt)
+    await finish(`a${next}`)
+  }
+
+  await $.tool.call({ tool: 'Write', file_path: 'C:/p/docs/team/timer/STATUS.md', content: '# STATUS\n- Mode: pro-lite.\n' })
+  await job('research-analyst', 'Research timers')
+  await job('product-manager', 'Write the spec')
+  await job('fresh-eyes-reviewer', 'Review the spec', 'Lens: `build-readiness`. Review 02-spec.md')
+  await job('ux-designer', 'Design the page')
+  await job('software-engineer', 'Build it')
+  await job('qa-engineer', 'Test it')
+
+  let ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /^🧰 Build-readiness Reviewer$/ })).toBeTruthy()
+  expect((await ui.find({ type: 'Text', text: /pro-lite mode/ }))?.text).toContain('Feature: timer')
+  expect(await ui.find({ type: 'Text', text: /^Not used in pro-lite$/ })).toBeTruthy()
+  expect((await ui.find({ text: /steps done/ }))?.text).toContain('6 of 8 steps done')
+  await ui.unmount()
+
+  await job('fresh-eyes-reviewer', 'Review the build', 'Lens: `zoom-out`. Review the implemented change')
+  await job('technical-writer', 'Write the docs')
+  ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /^🔭 Zoom-out Reviewer \(the build\)$/ })).toBeTruthy()
+  expect((await ui.find({ text: /steps done/ }))?.text).toContain('8 of 8 steps done')
+  await ui.unmount()
+})
+
+test('modes and lenses are read from how the team writes them', async () => {
+  expect(modeOf('- Mode: standard. Scheduled run')).toBe('standard')
+  expect(modeOf('**Mode:** `pro-lite`')).toBe('pro-lite')
+  expect(modeOf('- Mode: lite')).toBe('lite')
+  expect(modeOf('No mode was chosen; the full spec follows')).toBeUndefined()
+  expect(lensOf('Lens: `zoom-out`. Not build-readiness.', '')).toBe('zoom-out')
+  expect(lensOf('Review this', 'Zoom-out check of the build')).toBe('zoom-out')
+  expect(lensOf('Review this', 'Review the spec')).toBeUndefined()
 })

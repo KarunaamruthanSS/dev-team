@@ -16,6 +16,10 @@ export type Run = {
   steps: number
   /** The model it runs on, as the engine resolved it. */
   model?: string
+  /** For a fresh-eyes reviewer: the one lens it was briefed with. */
+  lens?: string
+  /** For a fresh-eyes reviewer: whether it reviews the build (step 7), not the spec (step 3). */
+  isBuildReview?: boolean
 }
 
 /** One line of the activity feed. */
@@ -43,6 +47,8 @@ declare module 'claude-code' {
       cost: number | null
       /** The feature slug of the run in progress (its folder under docs/team/). */
       activeRun: string | null
+      /** That run's mode, as its log says (`pro-lite`); null while unknown. */
+      mode: string | null
     }
   }
 }

@@ -63,9 +63,11 @@ npx github:KarunaamruthanSS/dev-team init --ide devin
 # Devin (global install into ~/.config/devin or %APPDATA%\devin)
 npx github:KarunaamruthanSS/dev-team init --ide devin --global
 
-# Multiple IDEs at once (merges existing JSON configs non-destructively)
+# Multiple IDEs at once (your existing JSON entries are kept)
 npx github:KarunaamruthanSS/dev-team init --ide opencode,cursor,vscode
 ```
+
+> **Your files stay yours:** the installer adds its entries to existing JSON configs and its own marked section to an existing `AGENTS.md`. A config it cannot parse (comments, YAML) is left untouched; ours is written beside it, e.g. `.vscode/mcp.dev-team.json`, for you to copy from.
 
 > **Windows legacy MCP hosts:** All generated MCP configs use cross-platform `npx` by default. If an older Windows client fails to spawn `npx` directly, add `--os windows-cmd` to emit `cmd /c npx`.
 
@@ -73,7 +75,8 @@ npx github:KarunaamruthanSS/dev-team init --ide opencode,cursor,vscode
 
 This repository's root is also a native Claude Code plugin (including the live JSX side-pane dashboard and `team-tools.json` filter):
 
-- Load or install directly in Claude Code via `/plugin`, or copy into a workspace `.claude/` folder with:
+- **Recommended:** load it as a plugin, for the dashboard, the shared tool list, and the `/dev-team:…` commands.
+- Or copy plain files into a project's `.claude/` folder. The agents and commands are then named `dev-team-…` (for example `/dev-team-build-feature`), without the dashboard or the shared tool list:
   ```bash
   npx github:KarunaamruthanSS/dev-team init --ide claude
   ```
@@ -99,13 +102,14 @@ Pre-built bundles for every IDE live under [`bundles/`](./bundles):
 
 | Workflow | Claude Code | OpenCode / Cursor / Copilot / Windsurf | Cline | Antigravity / Devin Skill | Roo Code Mode |
 | --- | --- | --- | --- | --- | --- |
-| **Build a feature** | `/dev-team:build-feature [--lite\|--full] <idea>` | `/dev-team-build-feature [--lite\|--full] <idea>` | `/dev-team-build-feature.md <idea>` | `dev-team-build-feature` | `🧭 Dev Team Manager` |
+| **Build a feature** | `/dev-team:build-feature [--lite\|--pro-lite\|--full] <idea>` | `/dev-team-build-feature [--lite\|--pro-lite\|--full] <idea>` | `/dev-team-build-feature.md <idea>` | `dev-team-build-feature` | `🧭 Dev Team Manager` |
 | **Fix a bug** | `/dev-team:fix-bug [--full] [--auto] <bug>` | `/dev-team-fix-bug [--full] [--auto] <bug>` | `/dev-team-fix-bug.md <bug>` | `dev-team-fix-bug` | `🧭 Dev Team Manager` |
 | **Resume a run** | `/dev-team:resume [slug]` | `/dev-team-resume [slug]` | `/dev-team-resume.md [slug]` | `dev-team-resume` | `🧭 Dev Team Manager` |
 | **Configure models** | `/dev-team:models ...` | `/dev-team-models ...` | `/dev-team-models.md ...` | `dev-team-models` | Per-mode API profile |
 | **Live dashboard** | `/dev-team` | `docs/team/<slug>/STATUS.md` | `docs/team/<slug>/STATUS.md` | `docs/team/<slug>/STATUS.md` | `STATUS.md` |
 
 - `--lite`: small change — skips research, UX, and marketing, and runs 1 fresh-eyes lens (`zoom-out`).
+- `--pro-lite`: a real feature on a tighter token budget — research, spec, UX, build, and docs work as in `standard`, but with 1 fresh-eyes lens on the spec (`build-readiness`), one QA pass with no re-test, a `zoom-out` review instead of the Code Reviewer, and no marketing brief. Nobody does a dedicated bug and security review in this mode, so use `standard` for logins, payments, or personal data.
 - *(default)* `standard`: balanced research, 2 fresh-eyes lenses (`zoom-out` + `build-readiness`), conditional UX, code review + post-build zoom-out, and concise marketing brief.
 - `--full`: thorough research, all 4 fresh-eyes lenses (`zoom-out`, `build-readiness`, `comprehension`, `design-critic`) with individual raw reports saved under `03-goldfish/`.
 

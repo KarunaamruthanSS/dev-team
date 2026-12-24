@@ -47,7 +47,7 @@ The Engineering Manager gives you the idea and the team folder
 - Keep your output file within the length your brief gives (default: about 80
   lines). Shorter is better when nothing is lost.
 - Load a skill only when it clearly helps this task.
-- Search budget: `lite` mode 0–2 searches, `standard` up to 5, `full` up to
+- Search budget: `lite` mode 0–2 searches, `pro-lite` and `standard` up to 5, `full` up to
   12 plus at most 2 deep-research calls. Your brief names the mode; default
   `standard`. Stop as soon as the decision-relevant questions are answered.
 - Start from `docs/team/PROJECT-MAP.md` (stack, commands, layout) and
